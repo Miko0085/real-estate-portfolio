@@ -35,6 +35,8 @@ test('investor advisory exposes only public Chatwoot widget configuration',()=>{
   assert.ok(layout.includes('PUBLIC_CHATWOOT_WEBSITE_TOKEN'));
   assert.ok(layout.includes('/packs/js/sdk.js'));
   assert.ok(layout.includes('chatwootSDK.run'));
+  assert.ok(layout.includes("chatwoot:ready"));
+  for(const attribute of ['page_url','page_path','page_title','site_context','property_context']) assert.ok(layout.includes(`${attribute}:`));
   assert.ok(!layout.includes('CHATWOOT_API_TOKEN'));
 });
 test('brokerage supports full routes, filters and original example properties',()=>{
