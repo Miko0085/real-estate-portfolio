@@ -29,6 +29,14 @@ test('investor brief and rental model have the four required qualification input
   assert.ok(!html.includes('name="status"') && !html.includes('name="financing"'));
   for(const target of ['gross-yield','net-yield','net-income'])assert.ok(html.includes(target));
 });
+test('investor advisory exposes only public Chatwoot widget configuration',()=>{
+  const layout=read('apps/investor-advisory/src/layouts/NorthlineShell.astro');
+  assert.ok(layout.includes('PUBLIC_CHATWOOT_BASE_URL'));
+  assert.ok(layout.includes('PUBLIC_CHATWOOT_WEBSITE_TOKEN'));
+  assert.ok(layout.includes('/packs/js/sdk.js'));
+  assert.ok(layout.includes('chatwootSDK.run'));
+  assert.ok(!layout.includes('CHATWOOT_API_TOKEN'));
+});
 test('brokerage supports full routes, filters and original example properties',()=>{
   const p='apps/luxury-brokerage/src/pages/';
   for(const name of ['properties/index.astro','properties/[slug].astro','developments/[slug].astro','areas/[slug].astro','buy/index.astro','sell/index.astro','about/index.astro','insights/index.astro','contact/index.astro'])assert.ok(existsSync(join(root,p+name)),name);

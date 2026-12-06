@@ -36,6 +36,8 @@ jobs:
           PUBLIC_INDEX_SITE: 'false'
           PUBLIC_ANALYTICS_ENABLED: 'false'
           PUBLIC_LEAD_ENDPOINT: ${{ vars.PUBLIC_LEAD_ENDPOINT }}
+          PUBLIC_CHATWOOT_BASE_URL: ${{ vars.PUBLIC_CHATWOOT_BASE_URL }}
+          PUBLIC_CHATWOOT_WEBSITE_TOKEN: ${{ vars.PUBLIC_CHATWOOT_WEBSITE_TOKEN }}
         run: npm run build:all
       - name: Assemble
         run: node scripts/assemble-pages.mjs

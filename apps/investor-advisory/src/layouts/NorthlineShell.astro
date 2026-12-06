@@ -8,6 +8,8 @@ const site=Astro.site||new URL('https://example.com');
 const canonical=new URL(Astro.url.pathname,site).toString();
 const ogImage=new URL(base+'og-cover.svg',site).toString();
 const index=import.meta.env.PUBLIC_INDEX_SITE==='true' && Boolean(import.meta.env.PUBLIC_SITE_URL) && import.meta.env.GITHUB_PAGES!=='true';
+const chatwootBaseUrl=String(import.meta.env.PUBLIC_CHATWOOT_BASE_URL||'').replace(/\/$/,'');
+const chatwootWebsiteToken=String(import.meta.env.PUBLIC_CHATWOOT_WEBSITE_TOKEN||'').trim();
 const nav=[['Markets','markets'],['Opportunities','opportunities'],['Developments','developments'],['Calculator','calculator'],['Investor Brief','investor-brief']];
 const crumbs=[{name:'Home',url:new URL(base,site).toString()}];
 if(Astro.url.pathname!==base)crumbs.push({name:'Investor Brief',url:canonical});
@@ -26,5 +28,17 @@ if(Astro.url.pathname!==base)crumbs.push({name:'Investor Brief',url:canonical});
 <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>{nav.map(([label,id])=><a href={`${base}#${id}`}>{label}</a>)}<a href={`${base}#contact`}>Contact</a></nav></header>
 <main id="main"><slot /></main>
 <footer class="footer"><div class="container"><div class="footer-grid"><div><a class="wordmark" href={base}>NORTHLINE<span class="wordmark-dot">.</span></a><p>Independent fictional international property advisory design study.</p></div><div><small>EXPLORE</small><a href={`${base}#markets`}>Markets</a><a href={`${base}#opportunities`}>Opportunity studies</a><a href={`${base}#developments`}>New-build concepts</a></div><div><small>TOOLS</small><a href={`${base}#calculator`}>Yield calculator</a><a href={`${base}brief/`}>Investor brief</a><a href={`${base}#insights`}>Insights</a></div><div><small>DEMONSTRATION</small><a href={`${base}privacy/`}>Privacy &amp; demo notice</a><p>Fictional properties, illustrative figures. No real inventory or guaranteed returns.</p></div></div><div class="footer-bottom"><span>© NORTHLINE / PORTFOLIO CONCEPT</span><span>NOT A REAL ESTATE ADVERTISEMENT</span></div></div></footer>
+{chatwootBaseUrl && chatwootWebsiteToken && <script is:inline define:vars={{chatwootBaseUrl,chatwootWebsiteToken}}>
+  window.chatwootSettings = { position: 'right', type: 'standard' };
+  (function (d, t) {
+    var g = d.createElement(t), s = d.getElementsByTagName(t)[0];
+    g.src = chatwootBaseUrl + '/packs/js/sdk.js';
+    g.async = true;
+    g.onload = function () {
+      window.chatwootSDK.run({ websiteToken: chatwootWebsiteToken, baseUrl: chatwootBaseUrl });
+    };
+    s.parentNode.insertBefore(g, s);
+  })(document, 'script');
+</script>}
 <script>import '@estate/analytics'; import '@estate/forms/portfolio';import '../scripts/investor.ts';import '../scripts/northline-ui.ts';</script>
 </body></html>
