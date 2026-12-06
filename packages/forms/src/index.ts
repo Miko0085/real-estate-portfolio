@@ -3,12 +3,31 @@ import type { CampaignAttribution } from '@estate/analytics';
 export type FieldError = { field: string; message: string };
 export type SubmissionResult = { ok: true; demo: boolean; message: string } | { ok: false; demo: boolean; message: string };
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const phonePattern = /^\+?[0-9 ()-]{7,22}$/;
+const phonePattern = /^\([2-9][0-9]{2}\) [0-9]{3}-[0-9]{4}$/;
 export const allowedBudgets = ['under-1.5m','1.5-2.5m','2.5-4m','4m-plus','undecided'];
 export const allowedTypes = ['1-bedroom','2-bedroom','3-bedroom','undecided'];
 export const allowedPurposes = ['own-use','investment','both'];
 export const allowedTimelines = ['now','1-3-months','3-6-months','exploring'];
 export const allowedFinancing = ['cash','mortgage','undecided'];
+export const usPhonePattern = '^\\([2-9][0-9]{2}\\) [0-9]{3}-[0-9]{4}$';
+
+/** Format and constrain optional contact numbers to the North American 10-digit format. */
+export function formatUsPhone(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('+') && !trimmed.startsWith('+1')) return trimmed.slice(0, 24);
+  let digits = Array.from(raw).filter(ch => ch >= '0' && ch <= '9').join('');
+  if (digits.startsWith('1')) digits = digits.slice(1);
+  digits = digits.slice(0, 10);
+  if (!digits) return '';
+  if (digits.length < 4) return `(${digits}`;
+  if (digits.length < 7) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+  return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+}
+
+export function isUsPhone(value: string): boolean {
+  return new RegExp(usPhonePattern).test(value);
+}
+
 const sellerValueMax: Record<string, number> = { 'under-250k': 249999, '250-500k': 500000, '500k-1m': 1000000, '1-2.5m': 2500000, 'over-2.5m': 2500001 };
 
 function nonBlank(value: unknown): string | undefined {

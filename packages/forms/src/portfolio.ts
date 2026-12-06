@@ -1,6 +1,6 @@
 /** Progressive enhancement for fictional demonstration enquiry forms. */
 import { readAttribution, track } from '@estate/analytics';
-import { submitLead } from './index';
+import { formatUsPhone, submitLead, usPhonePattern } from './index';
 
 export function initializePortfolioForms(): void {
   if (typeof document === 'undefined') return;
@@ -16,10 +16,13 @@ export function initializePortfolioForms(): void {
   });
   document.querySelectorAll<HTMLFormElement>('form[data-capture-form]').forEach(form => {
     const phone=form.querySelector<HTMLInputElement>('input[name="phone"]');
-    phone?.addEventListener('input',()=>{
-      const raw=phone.value.replace(/[^0-9+]/g,'');
-      phone.value=raw.startsWith('+') ? `+${raw.slice(1).replace(/\D/g,'').slice(0,15)}` : raw.replace(/\D/g,'').slice(0,15);
-    });
+    if (phone) {
+      phone.setAttribute('autocomplete', 'tel-national');
+      phone.setAttribute('inputmode', 'tel');
+      phone.setAttribute('pattern', usPhonePattern);
+      phone.setAttribute('placeholder', '(555) 123-4567');
+      phone.addEventListener('input',()=>{ phone.value=formatUsPhone(phone.value); });
+    }
     const feedback=form.querySelector<HTMLElement>('[data-feedback]');
     const button=form.querySelector<HTMLButtonElement>('[type="submit"]');
     const endpoint=form.dataset.endpoint?.trim() ?? '';

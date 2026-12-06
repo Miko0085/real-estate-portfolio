@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateOffplan, submitLead, toLegionAgencyEvent, toHubSpotFormFields } from '../packages/forms/src/index.ts';
+import { validateOffplan, submitLead, toLegionAgencyEvent, toHubSpotFormFields, formatUsPhone, isUsPhone } from '../packages/forms/src/index.ts';
 import { captureAttribution } from '../packages/analytics/src/index.ts';
 import { safeHttpUrl,slugify } from '../packages/utils/src/index.ts';
 const valid={budget:'1.5-2.5m',property_type:'2-bedroom',purpose:'investment',timeline:'1-3-months',financing:'cash',name:'Jane Example',email:'jane@example.com',phone:'',consent:true};
 test('valid buyer qualification accepts one contact route',()=>assert.deepEqual(validateOffplan(valid),[]));
 test('rejects missing qualification fields and absent contact',()=>{const errors=validateOffplan({});assert.equal(errors.length,9);assert.ok(errors.find(x=>x.field==='consent'));});
 test('rejects malformed email and malformed phone',()=>{const e=validateOffplan({...valid,email:'no-at',phone:'xyz'});assert.ok(e.some(x=>x.field==='email'));assert.ok(e.some(x=>x.field==='phone'));});
+test('formats and validates US phone numbers only',()=>{assert.equal(formatUsPhone('+1 415 555 0134'),'(415) 555-0134');assert.equal(formatUsPhone('4155550134'),' (415) 555-0134'.trim());assert.equal(formatUsPhone('+995599399485'),'+995599399485');assert.equal(isUsPhone('(415) 555-0134'),true);assert.equal(isUsPhone('+995599399485'),false);});
 test('prevents invalid enum injection',()=>{const e=validateOffplan({...valid,budget:'USD 2M <script>'});assert.ok(e.find(x=>x.field==='budget'));});
 test('rejects no consent',()=>{const e=validateOffplan({...valid,consent:false});assert.equal(e.find(x=>x.field==='consent')?.field,'consent');});
 test('tracks UTM and GCLID while ignoring unrelated query params',()=>assert.deepEqual(captureAttribution('?utm_source=google&utm_medium=cpc&utm_campaign=alpha&gclid=ABCD&foo=bar'),{utm_source:'google',utm_medium:'cpc',utm_campaign:'alpha',gclid:'ABCD'}));

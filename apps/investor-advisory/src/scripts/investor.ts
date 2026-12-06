@@ -1,5 +1,6 @@
 import { calculateIllustrativeYield } from '@estate/utils/investment';
 import { track } from '@estate/analytics';
+import { formatUsPhone } from '@estate/forms';
 
 type Market = 'dubai'|'lisbon'|'london';
 type Delivery = 'ready'|'offplan';
@@ -60,12 +61,7 @@ if(quiz){
   let showingResults=false;
   let completed=false;
   const phone=form?.querySelector<HTMLInputElement>('input[name="phone"]');
-  const formatPhone=(raw:string)=>{
-    const value=raw.replace(/[^0-9+]/g,'');
-    if(value.startsWith('+')) return `+${value.slice(1).replace(/\D/g,'').slice(0,15)}`;
-    return value.replace(/\D/g,'').slice(0,15);
-  };
-  phone?.addEventListener('input',()=>{ phone.value=formatPhone(phone.value); });
+  phone?.addEventListener('input',()=>{ phone.value=formatUsPhone(phone.value); });
 
   const values=()=>Object.fromEntries([...new FormData(form || undefined).entries()].map(([k,v])=>[k,String(v)]));
   const value=(name:string)=>form?.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value || '';
