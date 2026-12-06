@@ -9,6 +9,40 @@ export const allowedTypes = ['1-bedroom','2-bedroom','3-bedroom','undecided'];
 export const allowedPurposes = ['own-use','investment','both'];
 export const allowedTimelines = ['now','1-3-months','3-6-months','exploring'];
 export const allowedFinancing = ['cash','mortgage','undecided'];
+const sellerValueMax: Record<string, number> = { 'under-1m': 999999, '1-2m': 2000000, '2-5m': 5000000, '5-10m': 10000000, '10m-plus': 10000001 };
+
+function nonBlank(value: unknown): string | undefined {
+  const text = String(value ?? '').trim();
+  return text || undefined;
+}
+
+function hubspotBudgetMax(payload: Record<string, unknown>): string | undefined {
+  const direct = Number(payload.budget_max ?? payload.price_expectation);
+  if (Number.isFinite(direct) && direct > 0) return String(Math.round(direct));
+  const seller = sellerValueMax[String(payload.estimated_value ?? '')];
+  if (seller) return String(seller);
+  const buyer = ({ 'under-300k': 299999, '300-600k': 600000, '600k-1m': 1000000, 'over-1m': 2000000 } as Record<string, number>)[String(payload.budget ?? '')];
+  return buyer ? String(buyer) : undefined;
+}
+
+/** Map one website submission to the existing Contact properties on the shared HubSpot form. */
+export function toHubSpotFormFields(payload: Record<string, unknown>): Array<{ name: string; value: string }> {
+  const transaction = String(payload.transaction_type ?? payload.intent ?? '').toUpperCase() === 'SELL' || String(payload.lead_type ?? '').toUpperCase() === 'SELLER' ? 'SELL' : 'BUY';
+  const sellerSummary = [payload.selling_reason, payload.occupancy, payload.condition, payload.bedrooms, payload.size_sqft, payload.notes]
+    .map(nonBlank).filter(Boolean).join(' · ');
+  const summary = nonBlank(payload.summary) ?? sellerSummary ?? nonBlank(payload.message);
+  const values: Array<[string, unknown]> = [
+    ['firstname', payload.name], ['email', payload.email], ['phone', payload.phone],
+    ['hs_lead_status', payload.lead_status], ['legion_lc_web_submission_id', payload.submission_id],
+    ['legion_lc_web_form_type', payload.form_type], ['legion_lc_web_budget', payload.budget],
+    ['legion_lc_web_objective', payload.objective], ['legion_lc_web_timeline', payload.timeline],
+    ['legion_lc_intent', transaction], ['legion_lc_lead_type', payload.lead_type ?? (transaction === 'SELL' ? 'SELLER' : 'BUYER')],
+    ['legion_lc_property', payload.property_address ?? payload.area_building ?? payload.market],
+    ['legion_lc_budget_max', hubspotBudgetMax(payload)], ['legion_lc_timeline', payload.timeline],
+    ['legion_lc_representation', payload.representation], ['legion_lc_summary', summary],
+  ];
+  return values.flatMap(([name, value]) => { const text = nonBlank(value); return text ? [{ name, value: text }] : []; });
+}
 export function validateOffplan(data: Record<string, unknown>): FieldError[] {
   const errors: FieldError[] = [];
   const requiredSelect = (field: string, choices: string[], title: string) => {
@@ -40,15 +74,38 @@ export async function submitLead(payload: Record<string, unknown> & { attributio
   if (!['https:','http:'].includes(url.protocol) || (url.protocol === 'http:' && url.hostname !== 'localhost')) return {ok:false,demo:false,message:'Only HTTPS submission endpoints are supported.'};
   try {
     const isHubSpotForms = url.hostname === 'api.hsforms.com' && url.pathname.includes('/submissions/');
-    const hubspotNames: Record<string, string> = { name:'firstname', email:'email', phone:'phone', lead_status:'hs_lead_status', submission_id:'legion_lc_web_submission_id', form_type:'legion_lc_web_form_type', budget:'legion_lc_web_budget', objective:'legion_lc_web_objective', timeline:'legion_lc_web_timeline' };
+    const isLegionAgency = url.pathname.includes('/v1/providers/agency-website/leads');
     const body = isHubSpotForms
-      ? JSON.stringify({ fields: Object.entries(hubspotNames).flatMap(([source,name]) => payload[source] == null || payload[source] === '' ? [] : [{ name, value: String(payload[source]) }]), context: { pageUri: typeof window === 'undefined' ? undefined : window.location.href } })
+      ? JSON.stringify({ fields: toHubSpotFormFields(payload), context: { pageUri: typeof window === 'undefined' ? undefined : window.location.href } })
+      : isLegionAgency ? JSON.stringify(toLegionAgencyEvent(payload))
       : JSON.stringify(payload);
     const response = await fetch(url.toString(), {method:'POST',headers:{'Content-Type':'application/json'},body,signal,credentials:'omit',redirect:'error'});
     if (!response.ok) return {ok:false,demo:false,message:'The enquiry could not be sent. Please try again.'};
     const receipt: unknown = await response.json().catch(() => null);
     if (isHubSpotForms) return {ok:true,demo:false,message:'Your enquiry was received successfully.'};
+    if (isLegionAgency && receipt && typeof receipt === 'object' && (receipt as { status?: unknown }).status === 'accepted' && typeof (receipt as { reference?: unknown }).reference === 'string') return {ok:true,demo:false,message:'Your enquiry was received successfully.'};
     if (!receipt || typeof receipt !== 'object' || !('ok' in receipt) || (receipt as {ok:unknown}).ok !== true || !('lead_id' in receipt) || typeof (receipt as {lead_id:unknown}).lead_id !== 'string' || !(receipt as {lead_id:string}).lead_id) return {ok:false,demo:false,message:'The receiving service did not confirm delivery. Please contact the operator directly.'};
     return {ok:true,demo:false,message:'Your enquiry was received successfully.'};
   } catch { return {ok:false,demo:false,message:'Connection problem. Please try again later.'}; }
+}
+
+/** Canonical website → Core envelope. No credentials are included in this browser payload. */
+export function toLegionAgencyEvent(payload: Record<string, unknown>): Record<string, unknown> {
+  const transaction = payload.transaction_type === 'SELL' ? 'SELL' : 'BUY';
+  const fullName = String(payload.name ?? '').trim().split(/\s+/).filter(Boolean);
+  const numeric = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+  const budget = String(payload.budget ?? '');
+  const budgetMax = numeric(payload.budget_max) ?? ({ 'under-300k': 299999, '300-600k': 600000, '600k-1m': 1000000, 'over-1m': 2000000 } as Record<string, number | undefined>)[budget];
+  const budgetMin = numeric(payload.budget_min) ?? ({ '300-600k': 300000, '600k-1m': 600001, 'over-1m': 1000001 } as Record<string, number | undefined>)[budget];
+  const priceExpectation = numeric(payload.price_expectation) ?? ({ 'under-1m': 999999, '1-2m': 2000000, '2-5m': 5000000, '5-10m': 10000000, '10m-plus': 10000001 } as Record<string, number | undefined>)[String(payload.estimated_value ?? '')];
+  const nonEmpty = (value: unknown) => value == null || value === '' ? undefined : String(value);
+  return {
+    event_id: String(payload.submission_id), type: transaction === 'SELL' ? 'SELLER_INQUIRY' : 'BUYER_INQUIRY', occurredAt: String(payload.submitted_at ?? new Date().toISOString()),
+    person: { firstName: fullName[0] ?? null, lastName: fullName.slice(1).join(' ') || null, emails: nonEmpty(payload.email) ? [String(payload.email)] : [], phones: nonEmpty(payload.phone) ? [String(payload.phone)] : [] },
+    property: transaction === 'SELL' ? { street: nonEmpty(payload.property_address ?? payload.area_building), propertyType: nonEmpty(payload.property_type), condition: nonEmpty(payload.condition), estimatedMarketValue: priceExpectation } : null,
+    inquiry: { message: nonEmpty(payload.message ?? payload.notes), valuationRequested: transaction === 'SELL' },
+    qualification: transaction === 'SELL' ? { intent: 'SELL', propertyType: nonEmpty(payload.property_type), sellerTimeline: nonEmpty(payload.timeline), sellerMotivation: nonEmpty(payload.selling_reason ?? payload.notes), priceExpectation, representationStatus: nonEmpty(payload.representation), authority: nonEmpty(payload.authority), mortgageEquity: nonEmpty(payload.mortgage_equity), area: nonEmpty(payload.area_building) } : { intent: 'BUY', area: nonEmpty(payload.market), budgetMin, budgetMax, timeline: nonEmpty(payload.timeline), financingStatus: nonEmpty(payload.financing), representationStatus: nonEmpty(payload.representation), propertyType: nonEmpty(payload.property_type) },
+    attribution: { landingPage: nonEmpty(payload.landing_page), formId: nonEmpty(payload.form_id), utmSource: nonEmpty(payload.utm_source), utmMedium: nonEmpty(payload.utm_medium), utmCampaign: nonEmpty(payload.utm_campaign) },
+    consent: { email: Boolean(payload.email), timestamp: String(payload.submitted_at ?? new Date().toISOString()), source: 'INVESTOR_ADVISORY_WEBSITE' },
+  };
 }

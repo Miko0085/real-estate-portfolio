@@ -1,6 +1,9 @@
 import {track} from '@estate/analytics';
 const form=document.querySelector<HTMLFormElement>('[data-seller-wizard]');
 if(form){
+ ['transaction_type','intent','lead_type'].forEach((name) => {
+   const input=document.createElement('input'); input.type='hidden'; input.name=name; input.value=name==='lead_type'?'SELLER':'SELL'; form.append(input);
+ });
  const steps=[...form.querySelectorAll<HTMLFieldSetElement>('[data-seller-step]')];
  const next=form.querySelector<HTMLButtonElement>('[data-wizard-next]')!;
  const prev=form.querySelector<HTMLButtonElement>('[data-wizard-back]')!;
