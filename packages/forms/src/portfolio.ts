@@ -65,7 +65,7 @@ export function initializePortfolioForms(): void {
         const fields=Object.fromEntries([...data.entries()].filter(([key])=>key!=='website').map(([key,value])=>[key,String(value)]));
         const submissionId=form.dataset.submissionId ?? globalThis.crypto?.randomUUID?.() ?? `web_${Date.now()}_${Math.random().toString(36).slice(2)}`;
         form.dataset.submissionId=submissionId;
-        const response=await submitLead({...fields,submission_id:submissionId,form_type:form.id==='investor-enquiry'?'INVESTMENT_QUIZ':'CONTACT_FORM',attribution:readAttribution(),form_id:form.id,submitted_at:new Date().toISOString()},endpoint,controller.signal);
+        const response=await submitLead({...fields,lead_status:'NEW',submission_id:submissionId,form_type:form.id==='investor-enquiry'?'INVESTMENT_QUIZ':'CONTACT_FORM',attribution:readAttribution(),form_id:form.id,submitted_at:new Date().toISOString()},endpoint,controller.signal);
         feedback.textContent=response.message;
         feedback.dataset.state=response.ok?'success':'error';
         if(response.ok){track('generate_lead',{form_id:form.id||'enquiry'});delete form.dataset.submissionId;form.reset();}

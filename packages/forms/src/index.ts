@@ -40,7 +40,7 @@ export async function submitLead(payload: Record<string, unknown> & { attributio
   if (!['https:','http:'].includes(url.protocol) || (url.protocol === 'http:' && url.hostname !== 'localhost')) return {ok:false,demo:false,message:'Only HTTPS submission endpoints are supported.'};
   try {
     const isHubSpotForms = url.hostname === 'api.hsforms.com' && url.pathname.includes('/submissions/');
-    const hubspotNames: Record<string, string> = { name:'firstname', email:'email', phone:'phone', submission_id:'legion_lc_web_submission_id', form_type:'legion_lc_web_form_type', budget:'legion_lc_web_budget', objective:'legion_lc_web_objective', timeline:'legion_lc_web_timeline' };
+    const hubspotNames: Record<string, string> = { name:'firstname', email:'email', phone:'phone', lead_status:'hs_lead_status', submission_id:'legion_lc_web_submission_id', form_type:'legion_lc_web_form_type', budget:'legion_lc_web_budget', objective:'legion_lc_web_objective', timeline:'legion_lc_web_timeline' };
     const body = isHubSpotForms
       ? JSON.stringify({ fields: Object.entries(hubspotNames).flatMap(([source,name]) => payload[source] == null || payload[source] === '' ? [] : [{ name, value: String(payload[source]) }]), context: { pageUri: typeof window === 'undefined' ? undefined : window.location.href } })
       : JSON.stringify(payload);
