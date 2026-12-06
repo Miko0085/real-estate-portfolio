@@ -9,7 +9,7 @@ export const allowedTypes = ['1-bedroom','2-bedroom','3-bedroom','undecided'];
 export const allowedPurposes = ['own-use','investment','both'];
 export const allowedTimelines = ['now','1-3-months','3-6-months','exploring'];
 export const allowedFinancing = ['cash','mortgage','undecided'];
-const sellerValueMax: Record<string, number> = { 'under-1m': 999999, '1-2m': 2000000, '2-5m': 5000000, '5-10m': 10000000, '10m-plus': 10000001 };
+const sellerValueMax: Record<string, number> = { 'under-250k': 249999, '250-500k': 500000, '500k-1m': 1000000, '1-2.5m': 2500000, 'over-2.5m': 2500001 };
 
 function nonBlank(value: unknown): string | undefined {
   const text = String(value ?? '').trim();
@@ -97,7 +97,7 @@ export function toLegionAgencyEvent(payload: Record<string, unknown>): Record<st
   const budget = String(payload.budget ?? '');
   const budgetMax = numeric(payload.budget_max) ?? ({ 'under-300k': 299999, '300-600k': 600000, '600k-1m': 1000000, 'over-1m': 2000000 } as Record<string, number | undefined>)[budget];
   const budgetMin = numeric(payload.budget_min) ?? ({ '300-600k': 300000, '600k-1m': 600001, 'over-1m': 1000001 } as Record<string, number | undefined>)[budget];
-  const priceExpectation = numeric(payload.price_expectation) ?? ({ 'under-1m': 999999, '1-2m': 2000000, '2-5m': 5000000, '5-10m': 10000000, '10m-plus': 10000001 } as Record<string, number | undefined>)[String(payload.estimated_value ?? '')];
+  const priceExpectation = numeric(payload.price_expectation) ?? ({ 'under-250k': 249999, '250-500k': 500000, '500k-1m': 1000000, '1-2.5m': 2500000, 'over-2.5m': 2500001 } as Record<string, number | undefined>)[String(payload.estimated_value ?? '')];
   const nonEmpty = (value: unknown) => value == null || value === '' ? undefined : String(value);
   return {
     event_id: String(payload.submission_id), type: transaction === 'SELL' ? 'SELLER_INQUIRY' : 'BUYER_INQUIRY', occurredAt: String(payload.submitted_at ?? new Date().toISOString()),
