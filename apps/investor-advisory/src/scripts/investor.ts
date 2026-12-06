@@ -59,6 +59,13 @@ if(quiz){
   let step=0;
   let showingResults=false;
   let completed=false;
+  const phone=form?.querySelector<HTMLInputElement>('input[name="phone"]');
+  const formatPhone=(raw:string)=>{
+    const value=raw.replace(/[^0-9+]/g,'');
+    if(value.startsWith('+')) return `+${value.slice(1).replace(/\D/g,'').slice(0,15)}`;
+    return value.replace(/\D/g,'').slice(0,15);
+  };
+  phone?.addEventListener('input',()=>{ phone.value=formatPhone(phone.value); });
 
   const values=()=>Object.fromEntries([...new FormData(form || undefined).entries()].map(([k,v])=>[k,String(v)]));
   const value=(name:string)=>form?.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value || '';
@@ -83,13 +90,13 @@ if(quiz){
     steps.forEach((panel,i)=>panel.hidden=i!==step);
     showingResults=false;
     if(result)result.hidden=true;
-    if(next){next.hidden=false;next.innerHTML=step===6?'View sample directions <span aria-hidden="true">↗</span>':'Continue <span aria-hidden="true">→</span>';}
+    if(next){next.hidden=false;next.innerHTML=step===3?'View sample directions <span aria-hidden="true">↗</span>':'Continue <span aria-hidden="true">→</span>';}
     if(back)back.hidden=step===0;
     const percent=Math.round((step+1)/steps.length*100);
     if(pct)pct.textContent=`${percent}%`;
     if(progress)progress.style.width=`${percent}%`;
     if(progressTrack)progressTrack.setAttribute('aria-valuenow',String(percent));
-    if(label)label.textContent=`${String(step+1).padStart(2,'0')} / 07`;
+    if(label)label.textContent=`${String(step+1).padStart(2,'0')} / 04`;
     if(error)error.textContent='';
   };
   const makeElement=(name:string,text:string,className?:string)=>{
@@ -154,7 +161,7 @@ if(quiz){
     result.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'});
   };
   next?.addEventListener('click',()=>{
-    if(step<6){
+    if(step<3){
       const chosen=steps[step]?.querySelector<HTMLInputElement>('input[type="radio"]:checked');
       if(!chosen){
         if(error)error.textContent='Select an answer to continue.';

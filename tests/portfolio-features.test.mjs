@@ -23,9 +23,10 @@ test('all four upgraded applications have real UI and privacy pages',()=>{
     if(site==='investor-advisory') for(const market of ['dubai','lisbon','london']) assert.ok(existsSync(join(root,`apps/${site}/public/assets/market-${market}.webp`)));
   }
 });
-test('investor brief and rental model have inputs and conditional options',()=>{
+test('investor brief and rental model have the four required qualification inputs and conditional options',()=>{
   const html=read('apps/investor-advisory/src/pages/index.astro');
-  for(const field of ['budget','objective','market','status','timeline','financing','consent'])assert.ok(html.includes(`name="${field}"`));
+  for(const field of ['budget','objective','market','timeline','phone','consent'])assert.ok(html.includes(`name="${field}"`));
+  assert.ok(!html.includes('name="status"') && !html.includes('name="financing"'));
   for(const target of ['gross-yield','net-yield','net-income'])assert.ok(html.includes(target));
 });
 test('brokerage supports full routes, filters and original example properties',()=>{

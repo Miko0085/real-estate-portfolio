@@ -15,6 +15,11 @@ export function initializePortfolioForms(): void {
     if (name && allowed.some(x=>x===name)) track(name as typeof allowed[number],{page:location.pathname});
   });
   document.querySelectorAll<HTMLFormElement>('form[data-capture-form]').forEach(form => {
+    const phone=form.querySelector<HTMLInputElement>('input[name="phone"]');
+    phone?.addEventListener('input',()=>{
+      const raw=phone.value.replace(/[^0-9+]/g,'');
+      phone.value=raw.startsWith('+') ? `+${raw.slice(1).replace(/\D/g,'').slice(0,15)}` : raw.replace(/\D/g,'').slice(0,15);
+    });
     const feedback=form.querySelector<HTMLElement>('[data-feedback]');
     const button=form.querySelector<HTMLButtonElement>('[type="submit"]');
     const endpoint=form.dataset.endpoint?.trim() ?? '';
@@ -58,10 +63,12 @@ export function initializePortfolioForms(): void {
       const timeout=window.setTimeout(()=>controller.abort(),12000);
       try{
         const fields=Object.fromEntries([...data.entries()].filter(([key])=>key!=='website').map(([key,value])=>[key,String(value)]));
-        const response=await submitLead({...fields,attribution:readAttribution(),form_id:form.id,submitted_at:new Date().toISOString()},endpoint,controller.signal);
+        const submissionId=form.dataset.submissionId ?? globalThis.crypto?.randomUUID?.() ?? `web_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+        form.dataset.submissionId=submissionId;
+        const response=await submitLead({...fields,submission_id:submissionId,form_type:form.id==='investor-enquiry'?'INVESTMENT_QUIZ':'CONTACT_FORM',attribution:readAttribution(),form_id:form.id,submitted_at:new Date().toISOString()},endpoint,controller.signal);
         feedback.textContent=response.message;
         feedback.dataset.state=response.ok?'success':'error';
-        if(response.ok){track('generate_lead',{form_id:form.id||'enquiry'});form.reset();}
+        if(response.ok){track('generate_lead',{form_id:form.id||'enquiry'});delete form.dataset.submissionId;form.reset();}
       }catch{feedback.textContent='A connection problem occurred. Please try again.';feedback.dataset.state='error';}
       finally{window.clearTimeout(timeout);button.disabled=false;button.textContent=previous;busy=false;}
     });
